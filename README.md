@@ -1,8 +1,8 @@
 # Shell
 
 A small Unix-style command-line shell written in C++17. It reads commands
-from standard input, runs external programs, and supports pipelines and output
-redirection.
+from standard input, runs external programs and built-in commands, and supports
+pipelines and output redirection.
 
 ## Requirements
 
@@ -53,6 +53,25 @@ hello
 @ls -l
 ```
 
+### Built-in commands
+
+Built-in commands are handled by the shell process instead of starting another
+process:
+
+- `cd [directory]` changes the current working directory. With no argument,
+  it uses the `HOME` environment variable and falls back to `/` if `HOME` is
+  unset.
+- `exit` closes the shell.
+
+```text
+@cd /tmp
+@cd
+@exit
+```
+
+Built-ins currently run only as a standalone command without output
+redirection or as part of a pipeline.
+
 ### Pipelines
 
 Separate commands with `|`:
@@ -99,7 +118,8 @@ Notable limitations include:
 - No input redirection (`<`)
 - No append redirection (`>>`)
 - No command chaining with `&&`, `||`, or `;`
-- No working built-in commands such as `cd`, `exit`, or `help`
+- No built-in commands other than `cd` and `exit`
+- Built-in commands do not run in pipelines or with output redirection
 - Only double quotes are recognized; single quotes are treated as ordinary text
 - Backslash escape sequences are not supported
 
