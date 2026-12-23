@@ -1,0 +1,69 @@
+#include "pipeline.h"
+#include "parse.h"
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+
+void close_all_pipe(std::vector<std::array<int, 2>> &pipes) {
+  for (int i = 0; i < pipes.size(); i++) {
+    close(pipes[i][0]);
+    close(pipes[i][1]);
+  }
+}
+
+void run_pipeline(struct Pipeline &pipeline) {
+  int N = pipeline.commands.size();
+  std::vector<std::array<int, 2>> pipes;
+
+  for (int i = 0; i < N - 1; i++) {
+    int fds[2];
+    pipe(fds);
+    pipes.push_back({fds[0], fds[1]});
+  }
+  std::vector<pid_t> pids;
+  // inside loop, on successful fork in parent:
+  // after loop:
+  for (int i = 0; i < N; i++) {
+
+    pid_t pid = fork();
+    pids.push_back(pid);
+    if (pid == 0) {
+      struct Command cmd = pipeline.commands[i];
+
+      // all commands except the first one change their stdin to read end of the
+      // pipe
+      if (i > 0) {
+        dup2(pipes[i - 1][0], STDIN_FILENO);
+      }
+      // all commands except the last one change their stdout to wirte  end of
+      // the pipe
+      if (i < N - 1) {
+        dup2(pipes[i][1], STDOUT_FILENO);
+      }
+
+      close_all_pipe(pipes);
+
+      if (!cmd.redirect_out.empty()) {
+        int fd =
+            open(cmd.redirect_out.data(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd < 0) {
+          perror("open");
+          _exit(1);
+        }
+        dup2(fd, STDOUT_FILENO);
+        close(fd);
+      }
+      std::vector<char *> args = build_args(cmd.args);
+      execvp(args[0], args.data());
+      perror("Exec failed");
+      _exit(1);
+    } else if (pid < 0) {
+      perror("fork failed.");
+    }
+  }
+  // after forking all children:
+  close_all_pipe(pipes);
+  for (pid_t p : pids)
+    waitpid(p, nullptr, 0);
+}
