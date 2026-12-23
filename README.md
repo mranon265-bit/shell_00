@@ -1,15 +1,29 @@
-# Simple Shell
+# Shell
 
-A small command-line shell written in C++.
+A small Unix-style command-line shell written in C++17. It reads commands
+from standard input, runs external programs, and supports pipelines and output
+redirection.
 
-It reads a command from the user, starts a new process, and runs the command.
+## Requirements
+
+- A C++17 compiler (for example, `g++`)
+- Linux or another POSIX-compatible system
+- `make` (optional; you can compile directly with `g++`)
 
 ## Build
 
-Use `g++` to build the shell:
+Build the executable with:
 
 ```sh
-g++ -std=c++17 -o shell_v1 shell_v1.cpp
+make
+```
+
+This produces a `shell` executable.
+
+To compile directly:
+
+```sh
+g++ -std=c++17 -o shell main.cpp tokenise.cpp parse.cpp pipeline.cpp builtin.cpp
 ```
 
 ## Run
@@ -17,53 +31,88 @@ g++ -std=c++17 -o shell_v1 shell_v1.cpp
 Start the shell:
 
 ```sh
-./shell_v1
+./shell
 ```
 
-The prompt looks like this:
+The prompt is `@`. Enter commands and press Enter. Press `Ctrl+D` to close
+the shell.
 
 ```text
 @
 ```
 
-Enter a command after `@`, for example:
+## Supported features
+
+### External commands
+
+Programs are resolved through `PATH` using `execvp`:
 
 ```text
-@ls
-@pwd
 @echo hello
+hello
+@ls -l
 ```
 
-## Built-in Commands
+### Pipelines
 
-### `cd`
-
-Change the current folder:
+Separate commands with `|`:
 
 ```text
-@cd /home/user
+@ls -l | grep shell
+@cat main.cpp | grep "include" | wc -l
 ```
 
-Run `cd` without a folder to go to your home folder:
+### Output redirection
+
+Use `>` followed by a file name to redirect a command's standard output. The
+file is created when necessary and truncated when it already exists:
 
 ```text
-@cd
+@echo hello > greeting.txt
+@ls -l > listing.txt
 ```
 
-## How It Works
+### Quoted arguments
 
-1. It reads one line from the terminal.
-2. It splits the line into words.
-3. It uses `fork()` to create a child process.
-4. It uses `execvp()` to run the command in the child process.
-5. It uses `wait()` so the parent process waits for the command to finish.
+Double quotes group text into a single argument:
 
-## Limitations
+```text
+@echo "hello world"
+hello world
+```
 
-This is a basic shell. It does not support:
+An empty quoted string also produces an empty argument:
 
-- Pipes
-- Input and output redirection
-- Environment variable expansion
-- Command history
-- Quoted text with spaces
+```text
+@printf "<%s>" ""
+<>@
+```
+
+## Input limitations
+
+This project is intentionally small and does not implement every shell feature.
+Notable limitations include:
+
+- No shell variables or environment-variable expansion
+- No command substitution
+- No globbing
+- No input redirection (`<`)
+- No append redirection (`>>`)
+- No command chaining with `&&`, `||`, or `;`
+- No working built-in commands such as `cd`, `exit`, or `help`
+- Only double quotes are recognized; single quotes are treated as ordinary text
+- Backslash escape sequences are not supported
+
+An empty pipeline stage is reported as a parse error.
+
+## Project structure
+
+| File | Purpose |
+| --- | --- |
+| `main.cpp` | Reads input lines and runs parsed pipelines |
+| `tokenise.cpp` / `tokenise.h` | Splits input into tokens and handles double quotes |
+| `parse.cpp` / `parse.h` | Builds commands, pipelines, and output redirections |
+| `pipeline.cpp` / `pipeline.h` | Creates processes and Unix pipes |
+| `builtin.cpp` / `builtin.h` | Contains the shell built-in interface |
+| `types.h` | Defines `Command` and `Pipeline` data structures |
+| `Makefile` | Defines the C++ build command |

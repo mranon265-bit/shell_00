@@ -1,10 +1,9 @@
 #include "pipeline.h"
 #include "parse.h"
+#include "builtin.h"
 #include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-
 void close_all_pipe(std::vector<std::array<int, 2>> &pipes) {
   for (int i = 0; i < pipes.size(); i++) {
     close(pipes[i][0]);
@@ -12,7 +11,12 @@ void close_all_pipe(std::vector<std::array<int, 2>> &pipes) {
   }
 }
 
-void run_pipeline(struct Pipeline &pipeline) {
+void run_pipeline(struct Pipeline &pipeline, bool &should_exit) {
+  if(pipeline.commands.size()==1 && pipeline.commands[0].redirect_out.empty()){
+    bool is_built_in = run_builtin(pipeline.commands[0].args,should_exit);
+    if(is_built_in) return;
+  }
+
   int N = pipeline.commands.size();
   std::vector<std::array<int, 2>> pipes;
 
