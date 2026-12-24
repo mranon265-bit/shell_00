@@ -49,8 +49,10 @@ void run_pipeline(struct Pipeline &pipeline, bool &should_exit) {
       close_all_pipe(pipes);
 
       if (!cmd.redirect_out.empty()) {
+        int flags = O_WRONLY | O_CREAT | (cmd.append_out ? O_APPEND : O_TRUNC);
+        
         int fd =
-            open(cmd.redirect_out.data(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            open(cmd.redirect_out.data(), flags, 0644);
         if (fd < 0) {
           perror("open");
           _exit(1);

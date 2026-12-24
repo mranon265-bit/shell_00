@@ -1,4 +1,4 @@
-#pragma once
+
 
 #include "parse.h"
 #include "tokenise.h"
@@ -45,8 +45,20 @@ Pipeline parse(const std::string &line) {
 
     Command cmd;
     for (size_t i = 0; i < g.size();) {
+      // handle append
+      if(g[i]==">>")
+      {
+        if (i + 1 >= g.size()) {
+          std::cerr << "syntax error: no file after >\n";
+          p.commands.clear();
+          return p;
+        }
+        cmd.redirect_out=g[i+1];
+        cmd.append_out=true;
+        g.erase(g.begin()+i, g.begin() + i + 2);
+      }
       // handle redirect out
-      if (g[i] == ">") 
+      else  if (g[i] == ">") 
       {
         if (i + 1 >= g.size()) {
           std::cerr << "syntax error: no file after >\n";
@@ -54,6 +66,7 @@ Pipeline parse(const std::string &line) {
           return p;
         }
         cmd.redirect_out = g[i + 1];
+        cmd.append_out= false;
         g.erase(g.begin() + i, g.begin() + i + 2);
         
       }
