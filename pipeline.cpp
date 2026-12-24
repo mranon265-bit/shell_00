@@ -58,6 +58,18 @@ void run_pipeline(struct Pipeline &pipeline, bool &should_exit) {
         dup2(fd, STDOUT_FILENO);
         close(fd);
       }
+
+      if(!cmd.redirect_in.empty()){
+        int fd=open(cmd.redirect_in.c_str(),O_RDONLY);
+        if(fd<0)
+        {
+          perror("open");
+          _exit(1);
+        }
+
+        dup2(fd,STDIN_FILENO);
+        close(fd);
+      }
       std::vector<char *> args = build_args(cmd.args);
       execvp(args[0], args.data());
       perror("Exec failed");

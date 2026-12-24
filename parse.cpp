@@ -2,8 +2,8 @@
 
 #include "parse.h"
 #include "tokenise.h"
-#include <vector>
 #include <iostream>
+#include <vector>
 
 std::vector<char *> build_args(std::vector<std::string> &tokens) {
   std::vector<char *> args;
@@ -44,8 +44,10 @@ Pipeline parse(const std::string &line) {
     }
 
     Command cmd;
-    for (size_t i = 0; i < g.size(); i++) {
-      if (g[i] == ">") {
+    for (size_t i = 0; i < g.size();) {
+      // handle redirect out
+      if (g[i] == ">") 
+      {
         if (i + 1 >= g.size()) {
           std::cerr << "syntax error: no file after >\n";
           p.commands.clear();
@@ -53,9 +55,26 @@ Pipeline parse(const std::string &line) {
         }
         cmd.redirect_out = g[i + 1];
         g.erase(g.begin() + i, g.begin() + i + 2);
-        break;
+        
+      }
+      else if (g[i] == "<") 
+      {
+        if (i + 1 >= g.size())
+        {
+          std::cerr << "syntax error : no file after < \n";
+          p.commands.clear();
+          return p;
+        }
+        cmd.redirect_in=g[i+1];
+        g.erase(g.begin() + i, g.begin() + i + 2);
+        
+      }
+      else 
+      {
+      i++;
       }
     }
+    
     cmd.args = g;
     if (!cmd.args.empty()) {
       p.commands.push_back(cmd);
