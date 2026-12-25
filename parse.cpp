@@ -11,6 +11,20 @@ std::vector<char *> build_args(std::vector<std::string> &tokens) {
   return args;
 }
 
+// if g[i] matches one of the redirect tokens, consume it + its file.
+// returns true if consumed. sets error on missing file.
+bool consume_redirect(std::vector<std::string> &g, size_t &i, Command &cmd, bool &error) {
+  const std::string &tok = g[i];
+  if (tok != ">" && tok != ">>" && tok != "<" && tok != "2>") return false;
+  if (i + 1 >= g.size()) { error = true; return true; }
+  const std::string &file = g[i + 1];
+  if (tok == ">")  { cmd.redirect_out = file; cmd.append_out = false; }
+  if (tok == ">>") { cmd.redirect_out = file; cmd.append_out = true;  }
+  if (tok == "<")  { cmd.redirect_in  = file; }
+  if (tok == "2>") { cmd.redirect_err = file; }
+  g.erase(g.begin() + i, g.begin() + i + 2);
+  return true;
+}
 std::vector<Pipeline> parse(const std::string &line) {
 
   std::vector<Pipeline> result;
@@ -27,6 +41,7 @@ std::vector<Pipeline> parse(const std::string &line) {
   }
   segments.push_back(seg);
 
+  // 
   for (auto &tokens : segments) {
     Pipeline p;
     std::vector<std::vector<std::string>> groups;
@@ -42,6 +57,7 @@ std::vector<Pipeline> parse(const std::string &line) {
 
     bool error = false;
 
+    // process one command  at a time to the pipeline
     for (auto &g : groups) {
       if (g.empty()) {
         std::cerr << "parse error : empty command\n";
@@ -49,56 +65,26 @@ std::vector<Pipeline> parse(const std::string &line) {
         error = true;
         break;
       }
-
       Command cmd;
-      for (size_t i = 0; i < g.size();) {
-        if (g[i] == ">>") {
-          if (i + 1 >= g.size()) {
-            std::cerr << "syntax error: no file after >>\n";
-            error = true;
-            break;
-          }
-          cmd.redirect_out = g[i + 1];
-          cmd.append_out = true;
-          g.erase(g.begin() + i, g.begin() + i + 2);
-        } else if (g[i] == ">") {
-          if (i + 1 >= g.size()) {
-            std::cerr << "syntax error: no file after >\n";
-            error = true;
-            break;
-          }
-          cmd.redirect_out = g[i + 1];
-          cmd.append_out = false;
-          g.erase(g.begin() + i, g.begin() + i + 2);
-        } else if (g[i] == "<") {
-          if (i + 1 >= g.size()) {
-            std::cerr << "syntax error: no file after <\n";
-            error = true;
-            break;
-          }
-          cmd.redirect_in = g[i + 1];
-          g.erase(g.begin() + i, g.begin() + i + 2);
-        } else if (g[i] == "2>") {
-          if (i + 1 >= g.size()) {
-            std::cerr << "syntax error: no file after 2>\n";
-            error = true;
-            break;
-          }
-          cmd.redirect_err = g[i + 1];
-          g.erase(g.begin() + i, g.begin() + i + 2);
-        } else {
-          i++;
+      for (size_t i = 0; i < g.size();) 
+      {
+        if(consume_redirect(g,i,cmd,error))
+        {
+          if(error) break;
         }
+        else i++;
       }
 
       if (error) break;
 
       cmd.args = g;
+      // add the command to the pipeline
       if (!cmd.args.empty()) {
         p.commands.push_back(cmd);
       }
     }
-
+    // all commands for that pipeline done 
+    // if there was an error in the pipeline , skip all
     if (error) continue;
     result.push_back(p);
   }
