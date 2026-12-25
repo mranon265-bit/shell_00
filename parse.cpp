@@ -82,6 +82,18 @@ Pipeline parse(const std::string &line) {
         g.erase(g.begin() + i, g.begin() + i + 2);
         
       }
+      else if (g[i]=="2>")
+      {
+        if(i+1>=g.size())
+        {
+          std::cerr<<"sytanx error: no file after 2>\n";
+          p.commands.clear();
+          return p;
+        }
+        cmd.redirect_err=g[i+1];
+        g.erase(g.begin()+i,g.begin()+i+2);
+      }
+      
       else 
       {
       i++;
