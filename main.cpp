@@ -18,12 +18,15 @@ int main() {
     std::cout << "@";
     std::string cmd;
     if (getline(std::cin, cmd)) {
-      struct Pipeline p = parse(cmd);
+      auto pipelines = parse(cmd);
       bool should_exit = false;
-      run_pipeline(p, should_exit);
-      // you got a line (it may be empty)
-      if (should_exit == true)
-        exit(0);
+      for (auto &p : pipelines)
+      {
+        run_pipeline(p, should_exit);
+        if (should_exit)
+          exit(0);
+      }
+      
     } else {
       break;
     }
