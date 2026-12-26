@@ -1,7 +1,7 @@
 #include "parse.h"
 #include "tokenise.h"
+#include "pipeline.h"
 #include <iostream>
-
 std::vector<char *> build_args(std::vector<std::string> &tokens) {
   std::vector<char *> args;
   for (auto &t : tokens) {
